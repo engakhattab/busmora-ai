@@ -30,7 +30,9 @@ CREATE ROLE dev_brain_owner NOLOGIN NOSUPERUSER NOBYPASSRLS;
 CREATE SCHEMA ai_runtime AUTHORIZATION busmora_ai;
 
 -- Stand-in base tables (busmora-api's brain module owns the real ones) ---------
+-- Schemas are created here, as the superuser; dev_brain_owner cannot create schemas.
 CREATE SCHEMA dev_brain AUTHORIZATION dev_brain_owner;
+CREATE SCHEMA brain_read AUTHORIZATION dev_brain_owner;
 SET ROLE dev_brain_owner;
 
 CREATE TABLE dev_brain.items (
@@ -93,7 +95,6 @@ BEGIN
 END $$;
 
 -- brain_read: the contract busmora-ai reads ------------------------------------
-CREATE SCHEMA brain_read AUTHORIZATION dev_brain_owner;
 
 -- Eligible = current and retrieval-eligible. Pending, rejected, retired,
 -- superseded and deleted items never appear (FR-08, FR-11, FR-42).
