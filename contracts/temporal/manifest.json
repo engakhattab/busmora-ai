@@ -58,6 +58,8 @@
   ],
   "task_queues": [
     "ai-agent",
-    "ai-crawl"
+    "ai-crawl",
+    "workflows",
+    "publish"
   ]
 }

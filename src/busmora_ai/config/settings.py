@@ -72,7 +72,6 @@ class HttpRoleSettings(RoleSettings):
 class AgentRoleSettings(RoleSettings):
     """ai-agent: Temporal activity worker for the Director's graph and indexing."""
 
-    health_server: ServerSettings = ServerSettings(port=8101)
     temporal: TemporalSettings = TemporalSettings()
     postgres: PostgresSettings
     qdrant: QdrantSettings
@@ -83,7 +82,18 @@ class AgentRoleSettings(RoleSettings):
 class CrawlRoleSettings(RoleSettings):
     """ai-crawl: Temporal activity worker for bounded crawling."""
 
-    health_server: ServerSettings = ServerSettings(port=8102)
     temporal: TemporalSettings = TemporalSettings()
     redis: RedisSettings
     object_storage: ObjectStorageSettings
+
+
+class WorkflowsRoleSettings(RoleSettings):
+    """workers-workflows: Temporal workflow definitions and sequencing."""
+
+    temporal: TemporalSettings = TemporalSettings()
+
+
+class PublishRoleSettings(RoleSettings):
+    """workers-publish: Temporal activity worker for external publishing."""
+
+    temporal: TemporalSettings = TemporalSettings()

@@ -1,4 +1,3 @@
-from functools import partial
 from typing import Any
 
 import litellm
@@ -19,12 +18,24 @@ REQUEST = CompletionRequest(
 )
 
 
-async def test_returns_text_and_usage_from_litellm_without_network() -> None:
-    # litellm's mock_response exercises its real response parsing with no provider call.
+async def test_maps_text_and_usage_from_litellm_response() -> None:
+    async def completion(**_: Any) -> Any:
+        return litellm.ModelResponse(
+            model="openai/gpt-4o-mini",
+            choices=[
+                {
+                    "index": 0,
+                    "finish_reason": "stop",
+                    "message": {"role": "assistant", "content": "أهلاً"},
+                }
+            ],
+            usage={"prompt_tokens": 5, "completion_tokens": 2, "total_tokens": 7},
+        )
+
     adapter: LLMPort = LiteLLMAdapter(
         models={ModelTier.LIGHT: "openai/gpt-4o-mini"},
         timeout_seconds=5,
-        completion=partial(litellm.acompletion, mock_response="أهلاً"),
+        completion=completion,
     )
 
     result = await adapter.complete(REQUEST)

@@ -1,21 +1,23 @@
 # Updates to port back to busmora-docs
 
+The initial foundation branch's ADR 0001 had an outdated role split. ADR 0008 now
+records the current seven-role contract from the canonical docs; this setup task
+does not propose an architecture change.
+
 Decisions taken while setting up busmora-ai that the canonical documents in
 `busmora-docs` do not reflect yet. This repository does not edit busmora-docs; the
 owners of each document should apply these.
 
 ## Repository split (ADR 0001)
 
-- [ ] **SYS K-03, SYS ADR-002, D-26, D-51**: replace "two standalone repositories
+- [x] **SYS K-03, SYS ADR-002, D-26, D-51**: replace "two standalone repositories
       (`busmora-backend`, `busmora-frontend`)" with the four repositories
       `busmora-ai`, `busmora-api`, `busmora-web`, `busmora-docs`.
-- [ ] **SYS §4.3, §4.9, BTD §2.4, §3.4**: `busmora-workers` (`workers-workflows`,
-      `workers-publish`) is built from the `busmora-api` repository.
-- [ ] **Backend preference, needs its own decision**: Option B, running
-      `workers-workflows` and `workers-publish` on the Temporal **TypeScript** SDK so
-      busmora-api stays all TypeScript. If adopted, update SYS §2.4 (the stack table
-      lists workers as Python), §4.2 diagram, §4.3, BTD §4 folder tree,
-      BTD-ADR-14 (MCP server in TypeScript) and the T06 walking-skeleton description.
+- [x] **SYS §4.3, §4.9, BTD §2.4, §3.4**: current canonical architecture places
+      `workers-workflows` and `workers-publish` in the Python workers/AI deployable;
+      API owns the TypeScript `api-activities` worker.
+- [x] **Backend preference**: the current canonical stack uses the Temporal Python
+      SDK for the two worker roles. The old Option B TypeScript proposal is superseded.
 - [ ] **BTD scope line and §4 folder tree**: the document covers `busmora-backend`;
       split into a busmora-api design and a busmora-ai design (or point to this repo's
       README and ADRs).
@@ -75,5 +77,6 @@ owners of each document should apply these.
       part is this setup; cross-repository local development still needs a written
       procedure.
 - [ ] **Health endpoints** for staging (T12): every busmora-ai role serves
-      `GET /health/live` and `GET /health/ready`; ports 8100 (ai-http), 8101 (ai-agent),
-      8102 (ai-crawl).
+      `GET /health/live` and `GET /health/ready` on port 8100 (ai-http). Worker roles
+      run store and Temporal probes before polling, with process-based liveness and no
+      dedicated HTTP health servers.

@@ -3,7 +3,13 @@ import os
 import pytest
 from pydantic import ValidationError
 
-from busmora_ai.config.settings import AgentRoleSettings, CrawlRoleSettings, HttpRoleSettings
+from busmora_ai.config.settings import (
+    AgentRoleSettings,
+    CrawlRoleSettings,
+    HttpRoleSettings,
+    PublishRoleSettings,
+    WorkflowsRoleSettings,
+)
 
 AGENT_ENV = {
     "BUSMORA_AI_POSTGRES__DSN": "postgresql://u:hunter2@localhost/db",
@@ -33,7 +39,7 @@ def test_agent_settings_load_nested_values_from_env(monkeypatch: pytest.MonkeyPa
     settings = AgentRoleSettings()  # pyright: ignore[reportCallIssue]
 
     assert settings.qdrant.url == "http://localhost:6333"
-    assert settings.health_server.port == 8101
+    assert not hasattr(settings, "health_server")
     assert settings.temporal.address == "127.0.0.1:7233"
 
 
@@ -55,3 +61,10 @@ def test_missing_required_store_fails_fast() -> None:
 def test_crawl_role_cannot_be_given_database_settings() -> None:
     assert "postgres" not in CrawlRoleSettings.model_fields
     assert "qdrant" not in CrawlRoleSettings.model_fields
+
+
+def test_workflow_and_publish_roles_need_only_temporal() -> None:
+    assert not hasattr(WorkflowsRoleSettings(), "health_server")
+    assert not hasattr(PublishRoleSettings(), "health_server")
+    assert "postgres" not in PublishRoleSettings.model_fields
+    assert "qdrant" not in PublishRoleSettings.model_fields

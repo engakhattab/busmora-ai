@@ -1,8 +1,11 @@
 import asyncio
+import os
 import sys
 from collections.abc import Callable, Mapping
 
 import pytest
+
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "true")
 
 
 def pytest_asyncio_loop_factories(
@@ -12,4 +15,4 @@ def pytest_asyncio_loop_factories(
     """Match bootstrap.event_loop: psycopg's async driver needs the selector loop on Windows."""
     if sys.platform == "win32":
         return {"selector": asyncio.SelectorEventLoop}
-    return None
+    return {"default": asyncio.new_event_loop}

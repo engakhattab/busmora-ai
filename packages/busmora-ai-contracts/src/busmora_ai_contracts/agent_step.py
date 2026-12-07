@@ -1,8 +1,8 @@
 """``ai.run_agent_step``: one bounded step of the Director's LangGraph run (ai-agent).
 
-The workflow (owned by busmora-api) loops on this activity. Each step runs the graph
-until it finishes, needs something only the workflow can provide, or exhausts its
-step budget, and returns exactly one outcome:
+The workflow (owned by busmora-ai's workers-workflows role) loops on this activity.
+Each step runs the graph until it finishes, needs something only the workflow can
+provide, or exhausts its step budget, and returns exactly one outcome:
 
 - ``continue``             -> call ``run_agent_step`` again with the next step number
 - ``needs_crawl``          -> run ``crawl.crawl_sources``, then resume with ``crawl_results``

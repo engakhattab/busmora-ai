@@ -23,7 +23,6 @@ def main() -> None:
             task_queue=TaskQueue.AI_CRAWL,
             activities=[crawl_ping],
             temporal=settings.temporal,
-            health_server=settings.health_server,
             probes=[
                 RedisProbe(settings.redis.url),
                 ObjectStorageProbe(settings.object_storage),

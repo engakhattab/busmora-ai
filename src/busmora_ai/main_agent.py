@@ -24,7 +24,6 @@ def main() -> None:
             task_queue=TaskQueue.AI_AGENT,
             activities=[ai_ping],
             temporal=settings.temporal,
-            health_server=settings.health_server,
             probes=[
                 PostgresProbe(
                     settings.postgres.dsn,

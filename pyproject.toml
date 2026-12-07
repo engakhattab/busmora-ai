@@ -1,7 +1,7 @@
 [project]
 name = "busmora-ai"
 version = "0.1.0"
-description = "Busmora AI services: ai-http, ai-agent and ai-crawl."
+description = "Busmora Python workers and AI services."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 license = { text = "Proprietary" }
@@ -29,6 +29,9 @@ crawl = ["scrapling[fetchers]>=0.5.1"]
 busmora-ai-http = "busmora_ai.main_http:main"
 busmora-ai-agent = "busmora_ai.main_agent:main"
 busmora-ai-crawl = "busmora_ai.main_crawl:main"
+busmora-workers-workflows = "busmora_ai.main_workflows:main"
+busmora-workers-publish = "busmora_ai.main_publish:main"
+busmora-ai-qdrant-init = "busmora_ai.main_qdrant_init:main"
 
 [dependency-groups]
 dev = [

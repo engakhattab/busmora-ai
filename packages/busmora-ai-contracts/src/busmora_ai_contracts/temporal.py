@@ -17,6 +17,8 @@ from busmora_ai_contracts.ping import PingInput, PingOutput
 class TaskQueue(StrEnum):
     AI_AGENT = "ai-agent"
     AI_CRAWL = "ai-crawl"
+    WORKERS_WORKFLOWS = "workflows"
+    WORKERS_PUBLISH = "publish"
 
 
 class ActivityName(StrEnum):

@@ -1,22 +1,27 @@
 # busmora-ai
 
-Stateless AI compute for **Busmora**, the Arabic-first AI Marketing Director. This
-repository holds the three process roles of the `busmora-ai` deployable:
+Stateless Python workers and AI compute for **Busmora**, the Arabic-first AI Marketing Director.
+This repository owns five process roles:
 
 | Role | What it does | Reached by | Health |
 |---|---|---|---|
+| `workers-workflows` | Temporal workflow definitions and sequencing | Temporal task queue `workflows`; startup check in process logs |
+| `workers-publish` | Temporal worker for publishing activities; no database access | Temporal task queue `publish`; startup check in process logs |
 | `ai-http` | Fast Router and quick replies; read-only Brain retrieval | Internal HTTP from busmora-api (service JWT) | `:8100/health/*` |
-| `ai-agent` | Director graph (Router, Orchestrator, specialists), extraction, embeddings and indexing, content, KPIs | Temporal task queue `ai-agent` | `:8101/health/*` |
-| `ai-crawl` | Bounded crawling with Scrapling, sanitization, crawl cache | Temporal task queue `ai-crawl` | `:8102/health/*` |
+| `ai-agent` | Director graph (Router, Orchestrator, specialists), extraction, embeddings and indexing, content, KPIs | Temporal task queue `ai-agent`; startup checks stores and Temporal |
+| `ai-crawl` | Bounded crawling with Scrapling, sanitization, crawl cache | Temporal task queue `ai-crawl`; startup checks stores and Temporal |
 
-**Boundaries.** busmora-ai never writes domain tables, owns no migrations, defines no
-Temporal workflows and never handles publishing credentials. Those belong to
-busmora-api. See [ADR 0001](docs/adr/0001-repository-scope-and-four-repo-split.md).
+**Boundaries.** `workers-workflows` owns workflow definitions; `workers-publish`
+owns publishing activities and credentials; API-owned modules persist domain data.
+AI activities never write domain tables. See
+[ADR 0001](docs/adr/0001-repository-scope-and-four-repo-split.md) and the current
+execution contract in the docs repository.
 The product and system design live in the `busmora-docs` repository; changes this
 repo needs there are listed in [docs/busmora-docs-updates.md](docs/busmora-docs-updates.md).
 
-> **Status:** foundation only. Each role starts, answers health checks and (for the
-> workers) serves a `ping` activity. No AI feature is implemented yet.
+> **Status:** foundation only. HTTP roles answer health checks. Worker
+> roles expose bootstrap smoke handlers only; product workflow and publishing
+> behavior are not implemented by this task.
 
 ## Prerequisites
 
@@ -25,13 +30,47 @@ repo needs there are listed in [docs/busmora-docs-updates.md](docs/busmora-docs-
 - Docker with Compose v2 (Docker Desktop on Windows/macOS) for the local stack.
 - Git.
 
+### Updating uv
+
+The `uv run` commands below require uv 0.13.8 or newer. `uv self update` only
+works for uv installed with Astral's standalone installer. On Linux, if your
+existing binary cannot self-update and system `pip` is blocked by PEP 668, install
+a separate user-local standalone copy and put it first on the current shell's
+`PATH`:
+
+```bash
+uv_dir="$HOME/.local/share/uv-standalone/bin"
+mkdir -p "$uv_dir"
+curl -LsSf https://astral.sh/uv/install.sh | env UV_INSTALL_DIR="$uv_dir" UV_NO_MODIFY_PATH=1 sh
+export PATH="$uv_dir:$PATH"
+hash -r
+uv --version
+```
+
+On Windows PowerShell, use Astral's installer instead of `pip`:
+
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+```
+
+If you installed uv with a system package manager, update it through that same
+manager. See Astral's [installation and upgrade instructions](https://docs.astral.sh/uv/getting-started/installation/).
+
 ## Quick start
 
 ```bash
-uv sync                         # creates .venv with Python 3.13 and all dev tools
-cp .env.example .env            # local settings matching the compose stack
-docker compose -f deploy/docker-compose.dev.yml up -d --wait
+uv sync --extra crawl           # creates .venv with Python 3.13, tools and crawler
+uv run scrapling install        # browser binaries for ai-crawl readiness
+uv run busmora-ai-qdrant-init   # creates .env if absent, starts local stores, runs integration checks
 ```
+
+The Qdrant initializer preserves existing `.env` values, fills missing local
+defaults, starts the Compose stores on localhost, and runs `uv run pytest -m
+integration`. The suite verifies Qdrant along with the other AI worker
+dependencies. AI Postgres binds to `127.0.0.1:5436` to avoid the API's
+development/test ports and common local Postgres services. The Qdrant and store
+volumes are persistent. No vector collection is created yet because the
+application has not defined an embedding schema.
 
 Run each role in its own terminal:
 
@@ -39,11 +78,23 @@ Run each role in its own terminal:
 uv run busmora-ai-http
 uv run busmora-ai-agent
 uv run --extra crawl busmora-ai-crawl     # needs the crawl extra, see below
+uv run busmora-workers-workflows
+uv run busmora-workers-publish
 ```
 
-Then check readiness, for example `curl http://127.0.0.1:8101/health/ready`. A role
-returns `200` with `"status": "ready"` when it reaches every store it is allowed to
-use, otherwise `503` with the failing check named (error type only, never the message).
+Start `api-http` and `api-activities` from `busmora-api` in another terminal each,
+following the API README. Check each role:
+
+```bash
+curl --fail http://127.0.0.1:8100/health/ready
+curl --fail http://127.0.0.1:3000/health/ready
+```
+
+HTTP roles return `200` with `"status": "ready"` when they reach each allowed store;
+otherwise they return `503` with failing check names. Worker processes run their
+allowed store and Temporal probes before polling the task queue. Their liveness is
+the process state, and startup check results appear in process logs. Only `ai-http`
+and `api-http` expose HTTP health routes. Start both API roles using the API README.
 
 Local services: Temporal UI at http://127.0.0.1:8233, RustFS console at
 http://127.0.0.1:9001, Qdrant dashboard at http://127.0.0.1:6333/dashboard.
@@ -70,14 +121,15 @@ Without it, `ai-crawl` still starts but reports `crawler` as not ready.
 | Format | `uv run ruff format` |
 | Lint | `uv run ruff check` (`--fix` to apply fixes) |
 | Type-check (strict) | `uv run pyright` |
-| Unit tests | `uv run pytest` |
+| Unit tests | `uv run pytest` (pytest + pytest-asyncio and Temporal test environment) |
+| Initialize Qdrant and verify stores | `uv run busmora-ai-qdrant-init` |
 | Integration tests (stack running) | `uv run pytest -m integration` |
 | Regenerate contracts | `uv run python scripts/export_contracts.py` |
 | Check contracts are current | `uv run python scripts/export_contracts.py --check` |
 | Git hooks (optional) | `uvx pre-commit install` |
 
 CI ([.github/workflows/ci.yml](.github/workflows/ci.yml)) runs the same checks, the
-integration tests against the compose stack, and builds all three images.
+integration tests against the compose stack, and builds all five role images.
 
 ## Configuration
 
@@ -94,7 +146,7 @@ the secrets store (OD-5), never from a committed file.
 ```
 packages/busmora-ai-contracts/   Published contract: activity names, queues, payload models
 src/busmora_ai/
-  main_http.py | main_agent.py | main_crawl.py    composition roots, one per role
+  main_*.py         composition roots, one per role
   bootstrap/        event loop and worker runtime (wiring only)
   entrypoints/      FastAPI routes and Temporal activities; no logic
   application/      use cases and the ports they declare (e.g. LLMPort)
@@ -102,7 +154,7 @@ src/busmora_ai/
   config/           typed settings per role
   observability/    structured logging with redaction
 contracts/          generated JSON Schemas + OpenAPI (committed, checked in CI)
-deploy/             Dockerfile (3 targets), dev compose stack, dev SQL bootstrap
+deploy/             Dockerfile (5 targets), dev compose stack, dev SQL bootstrap
 scripts/            contract export and drift check
 docs/adr/           decisions specific to this repository
 tests/              unit, architecture and integration tests
@@ -149,8 +201,8 @@ docker build -f deploy/Dockerfile --target ai-agent -t busmora-ai-agent .
 docker build -f deploy/Dockerfile --target ai-crawl -t busmora-ai-crawl .
 ```
 
-Images run as a non-root user, install only from `uv.lock`, and listen on 8100, 8101
-and 8102 respectively.
+Images run as a non-root user and install only from `uv.lock`. Only `ai-http` exposes
+port 8100; worker images use process healthchecks and expose no HTTP health ports.
 
 ## Git workflow
 
