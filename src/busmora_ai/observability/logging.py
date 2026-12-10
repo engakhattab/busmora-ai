@@ -1,6 +1,6 @@
 """Structured logging with redaction in the logger, not at call sites (BTD §9.3).
 
-Our own logs and third-party stdlib logs (uvicorn, temporalio) go through the same
+Our own logs and third-party stdlib logs (uvicorn, DBOS) go through the same
 processor chain, so redaction and the JSON shape apply to both.
 """
 

@@ -1,4 +1,4 @@
-"""Entrypoint for role ai-agent: Temporal activity worker on task queue ``ai-agent``."""
+"""Entrypoint for role ai-agent DBOS workflows."""
 
 from busmora_ai.adapters.health.object_storage import ObjectStorageProbe
 from busmora_ai.adapters.health.postgres import AI_RUNTIME_SCHEMA, BRAIN_READ_VIEWS, PostgresProbe
@@ -7,9 +7,9 @@ from busmora_ai.adapters.health.redis import RedisProbe
 from busmora_ai.bootstrap.event_loop import run
 from busmora_ai.bootstrap.worker_runtime import run_worker_role
 from busmora_ai.config.settings import AgentRoleSettings
-from busmora_ai.entrypoints.activities.ping import ai_ping
+from busmora_ai.entrypoints.workflows.ping import ai_ping
 from busmora_ai.observability.logging import configure_logging
-from busmora_ai_contracts import TaskQueue
+from busmora_ai_contracts import ApplicationName
 
 ROLE = "ai-agent"
 
@@ -21,9 +21,10 @@ def main() -> None:
     run(
         run_worker_role(
             role=ROLE,
-            task_queue=TaskQueue.AI_AGENT,
-            activities=[ai_ping],
-            temporal=settings.temporal,
+            application_name=ApplicationName.AI_AGENT,
+            queue_name="ai-agent",
+            workflows=[ai_ping],
+            dbos=settings.dbos,
             probes=[
                 PostgresProbe(
                     settings.postgres.dsn,

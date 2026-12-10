@@ -12,6 +12,7 @@ from busmora_ai.config.settings import (
 )
 
 AGENT_ENV = {
+    "BUSMORA_AI_DBOS__SYSTEM_DATABASE_URL": "postgresql://dbos:secret@localhost/dbos",
     "BUSMORA_AI_POSTGRES__DSN": "postgresql://u:hunter2@localhost/db",
     "BUSMORA_AI_QDRANT__URL": "http://localhost:6333",
     "BUSMORA_AI_REDIS__URL": "redis://localhost:6379/0",
@@ -40,7 +41,10 @@ def test_agent_settings_load_nested_values_from_env(monkeypatch: pytest.MonkeyPa
 
     assert settings.qdrant.url == "http://localhost:6333"
     assert not hasattr(settings, "health_server")
-    assert settings.temporal.address == "127.0.0.1:7233"
+    assert (
+        settings.dbos.system_database_url.get_secret_value()
+        == "postgresql://dbos:secret@localhost/dbos"
+    )
 
 
 def test_secrets_never_appear_in_repr(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -63,8 +67,13 @@ def test_crawl_role_cannot_be_given_database_settings() -> None:
     assert "qdrant" not in CrawlRoleSettings.model_fields
 
 
-def test_workflow_and_publish_roles_need_only_temporal() -> None:
-    assert not hasattr(WorkflowsRoleSettings(), "health_server")
-    assert not hasattr(PublishRoleSettings(), "health_server")
+def test_workflow_and_publish_roles_require_only_dbos_configuration(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for key, value in AGENT_ENV.items():
+        if key.startswith("BUSMORA_AI_DBOS__"):
+            monkeypatch.setenv(key, value)
+    assert not hasattr(WorkflowsRoleSettings(), "health_server")  # pyright: ignore[reportCallIssue]
+    assert not hasattr(PublishRoleSettings(), "health_server")  # pyright: ignore[reportCallIssue]
     assert "postgres" not in PublishRoleSettings.model_fields
     assert "qdrant" not in PublishRoleSettings.model_fields

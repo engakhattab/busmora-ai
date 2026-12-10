@@ -1,1 +1,1 @@
-"""Temporal workflow entrypoints owned by the workers deployable."""
+"""DBOS workflow entrypoints owned by the worker deployables."""

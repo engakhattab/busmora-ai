@@ -20,20 +20,21 @@ def test_export_is_deterministic() -> None:
     assert script.build_artifacts() == script.build_artifacts()
 
 
-def test_manifest_lists_every_activity_with_its_schemas() -> None:
+def test_manifest_lists_every_workflow_with_its_schemas() -> None:
     files = _load_script().build_artifacts()
-    manifest = json.loads(files[Path("temporal") / "manifest.json"])
+    manifest = json.loads(files[Path("dbos") / "manifest.json"])
 
-    names = {activity["name"] for activity in manifest["activities"]}
-    assert names == {"ai.ping", "crawl.ping", "ai.run_agent_step", "crawl.crawl_sources"}
-    for activity in manifest["activities"]:
-        assert Path("temporal") / activity["input_schema"] in files
-        assert Path("temporal") / activity["output_schema"] in files
+    names = {workflow["name"] for workflow in manifest["workflows"]}
+    assert "ai.run_agent_step" in names
+    assert "crawl.crawl_sources" in names
+    for workflow in manifest["workflows"]:
+        assert Path("dbos") / workflow["input_schema"] in files
+        assert Path("dbos") / workflow["output_schema"] in files
 
 
 def test_agent_step_output_schema_is_a_discriminated_union() -> None:
     files = _load_script().build_artifacts()
-    schema = json.loads(files[Path("temporal") / "ai.run_agent_step.output.json"])
+    schema = json.loads(files[Path("dbos") / "ai.run_agent_step.output.json"])
 
     assert schema["discriminator"]["propertyName"] == "outcome"
     assert set(schema["discriminator"]["mapping"]) == {

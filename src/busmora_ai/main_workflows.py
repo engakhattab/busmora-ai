@@ -1,11 +1,11 @@
-"""Entrypoint for role workers-workflows: Temporal workflow definitions."""
+"""Entrypoint for role workers-workflows: DBOS workflow definitions."""
 
 from busmora_ai.bootstrap.event_loop import run
 from busmora_ai.bootstrap.worker_runtime import run_worker_role
 from busmora_ai.config.settings import WorkflowsRoleSettings
-from busmora_ai.entrypoints.workflows.bootstrap import WorkerBootstrapWorkflow
+from busmora_ai.entrypoints.workflows.bootstrap import workers_bootstrap_ping
 from busmora_ai.observability.logging import configure_logging
-from busmora_ai_contracts import TaskQueue
+from busmora_ai_contracts import ApplicationName
 
 ROLE = "workers-workflows"
 
@@ -16,10 +16,10 @@ def main() -> None:
     run(
         run_worker_role(
             role=ROLE,
-            task_queue=TaskQueue.WORKERS_WORKFLOWS,
-            activities=[],
-            workflows=[WorkerBootstrapWorkflow],
-            temporal=settings.temporal,
+            application_name=ApplicationName.WORKERS_WORKFLOWS,
+            queue_name="workflows",
+            workflows=[workers_bootstrap_ping],
+            dbos=settings.dbos,
             probes=[],
             timeout_seconds=settings.health_check_timeout_seconds,
         )

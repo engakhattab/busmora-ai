@@ -1,10 +1,8 @@
-"""Bootstrap-only workflow used to verify workflow worker registration."""
+"""Bootstrap-only workflow used to verify DBOS worker registration."""
 
-from temporalio import workflow
+from dbos import DBOS
 
 
-@workflow.defn(name="BusmoraWorkerBootstrapWorkflow")
-class WorkerBootstrapWorkflow:
-    @workflow.run
-    async def run(self) -> str:
-        return "workers-workflows"
+@DBOS.workflow(name="workers.bootstrap_ping")
+def workers_bootstrap_ping() -> str:
+    return "workers-workflows"

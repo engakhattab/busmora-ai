@@ -5,15 +5,15 @@ This repository owns five process roles:
 
 | Role | What it does | Reached by | Health |
 |---|---|---|---|
-| `workers-workflows` | Temporal workflow definitions and sequencing | Temporal task queue `workflows`; startup check in process logs |
-| `workers-publish` | Temporal worker for publishing activities; no database access | Temporal task queue `publish`; startup check in process logs |
+| `workers-workflows` | DBOS workflow definitions and sequencing | DBOS queue `workflows`; startup check in process logs |
+| `workers-publish` | DBOS workflow app for publishing; no application-data database access | DBOS queue `publish`; startup check in process logs |
 | `ai-http` | Fast Router and quick replies; read-only Brain retrieval | Internal HTTP from busmora-api (service JWT) | `:8100/health/*` |
-| `ai-agent` | Director graph (Router, Orchestrator, specialists), extraction, embeddings and indexing, content, KPIs | Temporal task queue `ai-agent`; startup checks stores and Temporal |
-| `ai-crawl` | Bounded crawling with Scrapling, sanitization, crawl cache | Temporal task queue `ai-crawl`; startup checks stores and Temporal |
+| `ai-agent` | Director graph (Router, Orchestrator, specialists), extraction, embeddings and indexing, content, KPIs | DBOS queue `ai-agent`; startup checks stores and system database |
+| `ai-crawl` | Bounded crawling with Scrapling, sanitization, crawl cache | DBOS queue `ai-crawl`; startup checks stores and system database |
 
 **Boundaries.** `workers-workflows` owns workflow definitions; `workers-publish`
-owns publishing activities and credentials; API-owned modules persist domain data.
-AI activities never write domain tables. See
+owns publishing workflows and credentials; API-owned modules persist domain data.
+AI workflows never write domain tables. See
 [ADR 0001](docs/adr/0001-repository-scope-and-four-repo-split.md) and the current
 execution contract in the docs repository.
 The product and system design live in the `busmora-docs` repository; changes this
@@ -82,7 +82,7 @@ uv run busmora-workers-workflows
 uv run busmora-workers-publish
 ```
 
-Start `api-http` and `api-activities` from `busmora-api` in another terminal each,
+Start `api-http` and `api-workflows` from `busmora-api` in another terminal each,
 following the API README. Check each role:
 
 ```bash
@@ -92,12 +92,13 @@ curl --fail http://127.0.0.1:3000/health/ready
 
 HTTP roles return `200` with `"status": "ready"` when they reach each allowed store;
 otherwise they return `503` with failing check names. Worker processes run their
-allowed store and Temporal probes before polling the task queue. Their liveness is
-the process state, and startup check results appear in process logs. Only `ai-http`
+allowed store and DBOS system-database probes before polling their queue. Their liveness
+is the process state, and startup check results appear in process logs. Only `ai-http`
 and `api-http` expose HTTP health routes. Start both API roles using the API README.
 
-Local services: Temporal UI at http://127.0.0.1:8233, RustFS console at
-http://127.0.0.1:9001, Qdrant dashboard at http://127.0.0.1:6333/dashboard.
+Local services: DBOS workflow state is stored in the existing PostgreSQL service;
+RustFS console at http://127.0.0.1:9001, Qdrant dashboard at
+http://127.0.0.1:6333/dashboard.
 
 ### Crawling (ai-crawl)
 
@@ -121,7 +122,7 @@ Without it, `ai-crawl` still starts but reports `crawler` as not ready.
 | Format | `uv run ruff format` |
 | Lint | `uv run ruff check` (`--fix` to apply fixes) |
 | Type-check (strict) | `uv run pyright` |
-| Unit tests | `uv run pytest` (pytest + pytest-asyncio and Temporal test environment) |
+| Unit tests | `uv run pytest` (pytest + pytest-asyncio) |
 | Initialize Qdrant and verify stores | `uv run busmora-ai-qdrant-init` |
 | Integration tests (stack running) | `uv run pytest -m integration` |
 | Regenerate contracts | `uv run python scripts/export_contracts.py` |
@@ -144,13 +145,13 @@ the secrets store (OD-5), never from a committed file.
 ## Layout
 
 ```
-packages/busmora-ai-contracts/   Published contract: activity names, queues, payload models
+packages/busmora-ai-contracts/   Published contract: app/workflow names, queues, payload models
 src/busmora_ai/
   main_*.py         composition roots, one per role
   bootstrap/        event loop and worker runtime (wiring only)
-  entrypoints/      FastAPI routes and Temporal activities; no logic
+  entrypoints/      FastAPI routes and DBOS workflows; no domain logic
   application/      use cases and the ports they declare (e.g. LLMPort)
-  adapters/         implementations of ports: stores, LiteLLM, Temporal client
+  adapters/         implementations of ports: stores, LiteLLM
   config/           typed settings per role
   observability/    structured logging with redaction
 contracts/          generated JSON Schemas + OpenAPI (committed, checked in CI)
@@ -171,9 +172,8 @@ by its own adapter.
 busmora-ai owns and publishes its contracts
 ([ADR 0002](docs/adr/0002-contracts-owned-and-published-by-busmora-ai.md)):
 
-- `contracts/temporal/manifest.json`: task queues, activity names, recommended timeouts
-  and attempts, and the `ApplicationError` types that must not be retried.
-- `contracts/temporal/<activity>.{input,output}.json`: JSON Schema for each payload.
+- `contracts/dbos/manifest.json`: DBOS applications, queues and workflow names.
+- `contracts/dbos/<workflow>.{input,output}.json`: portable JSON Schema for each payload.
 - `contracts/ai-http/openapi.json`: the internal HTTP API.
 
 To release a version: bump `version` in `packages/busmora-ai-contracts/pyproject.toml`,

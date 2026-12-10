@@ -13,4 +13,4 @@ The earlier rationale was superseded when the canonical architecture placed Pyth
 ## Consequences
 
 - API-owned modules remain the only writers of domain tables.
-- The two repositories meet only through published contracts: Temporal activity names, task queues and payload schemas, the `ai-http` OpenAPI, and the api-owned `brain_read` views (see 0002).
+- The two repositories meet only through published contracts: DBOS application/workflow names, queues and JSON payload schemas, the `ai-http` OpenAPI, and the api-owned `brain_read` views (see 0002).
