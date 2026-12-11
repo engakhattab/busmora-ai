@@ -80,7 +80,10 @@ COPY --from=build-crawl /app/.venv /app/.venv
 # Browsers and their system libraries need root; keep them where the app user can read.
 ENV PLAYWRIGHT_BROWSERS_PATH=/opt/ms-playwright \
     HOME=/opt/crawl-home
-RUN mkdir -p /opt/crawl-home \
+# libatomic1: required by Playwright's bundled Node before it can install anything.
+RUN apt-get update \
+    && apt-get install -y --no-install-recommends libatomic1 \
+    && mkdir -p /opt/crawl-home \
     && scrapling install \
     && chmod -R a+rX /opt/ms-playwright /opt/crawl-home \
     && rm -rf /var/lib/apt/lists/*
