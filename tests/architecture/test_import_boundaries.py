@@ -24,7 +24,7 @@ SDK_OWNERS: dict[str, tuple[str, ...]] = {
     "botocore": ("adapters/",),
     "fastapi": ("entrypoints/http/",),
     "uvicorn": ("bootstrap/", "main_"),
-    "temporalio": ("adapters/", "entrypoints/activities/", "bootstrap/"),
+    "dbos": ("entrypoints/workflows/", "bootstrap/"),
 }
 
 FORBIDDEN_INTERNAL: dict[str, tuple[str, ...]] = {

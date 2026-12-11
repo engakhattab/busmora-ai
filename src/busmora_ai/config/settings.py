@@ -40,11 +40,9 @@ class ObjectStorageSettings(BaseModel):
     secret_access_key: SecretStr
 
 
-class TemporalSettings(BaseModel):
-    address: str = "127.0.0.1:7233"
-    namespace: str = "default"
-    api_key: SecretStr | None = None
-    """One key per process role in Temporal Cloud (ADR-011). Enables TLS when set."""
+class DBOSSettings(BaseModel):
+    system_database_url: SecretStr
+    """Shared DBOS system database; isolate credentials/schema from application data."""
 
 
 class RoleSettings(BaseSettings):
@@ -70,10 +68,9 @@ class HttpRoleSettings(RoleSettings):
 
 
 class AgentRoleSettings(RoleSettings):
-    """ai-agent: Temporal activity worker for the Director's graph and indexing."""
+    """ai-agent: DBOS workflow app for the Director's graph and indexing."""
 
-    health_server: ServerSettings = ServerSettings(port=8101)
-    temporal: TemporalSettings = TemporalSettings()
+    dbos: DBOSSettings
     postgres: PostgresSettings
     qdrant: QdrantSettings
     redis: RedisSettings
@@ -81,9 +78,20 @@ class AgentRoleSettings(RoleSettings):
 
 
 class CrawlRoleSettings(RoleSettings):
-    """ai-crawl: Temporal activity worker for bounded crawling."""
+    """ai-crawl: DBOS workflow app for bounded crawling."""
 
-    health_server: ServerSettings = ServerSettings(port=8102)
-    temporal: TemporalSettings = TemporalSettings()
+    dbos: DBOSSettings
     redis: RedisSettings
     object_storage: ObjectStorageSettings
+
+
+class WorkflowsRoleSettings(RoleSettings):
+    """workers-workflows: DBOS workflow definitions and sequencing."""
+
+    dbos: DBOSSettings
+
+
+class PublishRoleSettings(RoleSettings):
+    """workers-publish: DBOS workflow app for external publishing."""
+
+    dbos: DBOSSettings

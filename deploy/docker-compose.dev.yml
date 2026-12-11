@@ -17,7 +17,7 @@ services:
       POSTGRES_PASSWORD: busmora_dev
       POSTGRES_DB: busmora
     ports:
-      - "127.0.0.1:5432:5432"
+      - "127.0.0.1:${BUSMORA_AI_POSTGRES_PORT:-5436}:5432"
     volumes:
       - postgres-data:/var/lib/postgresql/data
       # Runs once, on first start with an empty volume. Stand-in for busmora-api
@@ -51,19 +51,6 @@ services:
       interval: 5s
       timeout: 3s
       retries: 20
-
-  temporal:
-    # Temporal CLI dev server (in-memory). Web UI: http://127.0.0.1:8233
-    image: temporalio/temporal:1.10.1
-    command: ["server", "start-dev", "--ip", "0.0.0.0"]
-    ports:
-      - "127.0.0.1:7233:7233"
-      - "127.0.0.1:8233:8233"
-    healthcheck:
-      test: ["CMD", "temporal", "operator", "cluster", "health", "--address", "127.0.0.1:7233"]
-      interval: 5s
-      timeout: 5s
-      retries: 30
 
   object-storage:
     # S3-compatible store. RustFS replaces MinIO, whose community images were

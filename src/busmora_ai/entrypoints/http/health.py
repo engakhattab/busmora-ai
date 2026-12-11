@@ -1,4 +1,4 @@
-"""``/health/live`` and ``/health/ready``, shared by all three roles.
+"""``/health/live`` and ``/health/ready`` routes for the ai-http role.
 
 - live:  the process is up (no dependency calls); for restart decisions.
 - ready: every store this role may use is reachable; 503 otherwise.

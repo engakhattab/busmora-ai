@@ -11,9 +11,9 @@ CI runs the same script with `--check` and fails if these files are stale.
 
 | Path | Consumer | Use |
 |---|---|---|
-| `temporal/manifest.json` | busmora-api workflows | Task queues, activity names, recommended timeouts/attempts, non-retryable error types |
-| `temporal/*.input.json`, `temporal/*.output.json` | busmora-api workflows | JSON Schema per activity: generate TS types, validate with Ajv |
+| `dbos/manifest.json` | busmora-api and busmora-ai workers | DBOS application, queue and workflow names |
+| `dbos/*.input.json`, `dbos/*.output.json` | API and Python workflow apps | Portable JSON Schema for workflow arguments and results |
 | `ai-http/openapi.json` | busmora-api `ai-gateway` | Generate the typed `ai-http` client |
 
-Activities marked `"status": "planned"` have a published contract but no worker
+Workflows marked `"status": "planned"` have a published contract but no worker
 registers them yet.

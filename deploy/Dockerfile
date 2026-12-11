@@ -1,9 +1,11 @@
 # syntax=docker/dockerfile:1.7
 #
-# One Dockerfile, three targets (one per process role). Build from the repo root:
+# One Dockerfile, five targets (one per process role). Build from the repo root:
 #   docker build -f deploy/Dockerfile --target ai-http  -t busmora-ai-http  .
 #   docker build -f deploy/Dockerfile --target ai-agent -t busmora-ai-agent .
 #   docker build -f deploy/Dockerfile --target ai-crawl -t busmora-ai-crawl .
+#   docker build -f deploy/Dockerfile --target workers-workflows -t busmora-workers-workflows .
+#   docker build -f deploy/Dockerfile --target workers-publish -t busmora-workers-publish .
 #
 # ai-http and ai-agent share a slim environment without browsers. Only ai-crawl
 # installs the `crawl` extra and its browsers (docs/adr/0006).
@@ -67,12 +69,9 @@ CMD ["busmora-ai-http"]
 # ------------------------------------------------------------------ ai-agent
 FROM runtime-base AS ai-agent
 COPY --from=build-core /app/.venv /app/.venv
-ENV BUSMORA_AI_HEALTH_SERVER__HOST=0.0.0.0 \
-    BUSMORA_AI_HEALTH_SERVER__PORT=8101
 USER app
-EXPOSE 8101
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8101/health/live', timeout=3)"]
+    CMD ["python", "-c", "import os; os.kill(1, 0)"]
 CMD ["busmora-ai-agent"]
 
 # ------------------------------------------------------------------ ai-crawl
@@ -88,10 +87,23 @@ RUN apt-get update \
     && scrapling install \
     && chmod -R a+rX /opt/ms-playwright /opt/crawl-home \
     && rm -rf /var/lib/apt/lists/*
-ENV BUSMORA_AI_HEALTH_SERVER__HOST=0.0.0.0 \
-    BUSMORA_AI_HEALTH_SERVER__PORT=8102
 USER app
-EXPOSE 8102
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
-    CMD ["python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8102/health/live', timeout=3)"]
+    CMD ["python", "-c", "import os; os.kill(1, 0)"]
 CMD ["busmora-ai-crawl"]
+
+# ---------------------------------------------------------- workers-workflows
+FROM runtime-base AS workers-workflows
+COPY --from=build-core /app/.venv /app/.venv
+USER app
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["python", "-c", "import os; os.kill(1, 0)"]
+CMD ["busmora-workers-workflows"]
+
+# -------------------------------------------------------------- workers-publish
+FROM runtime-base AS workers-publish
+COPY --from=build-core /app/.venv /app/.venv
+USER app
+HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
+    CMD ["python", "-c", "import os; os.kill(1, 0)"]
+CMD ["busmora-workers-publish"]

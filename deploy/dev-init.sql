@@ -25,6 +25,7 @@ CREATE ROLE busmora_ai LOGIN PASSWORD 'busmora_ai_dev'
 -- Owns the stand-in tables and views. Not a login role, not a superuser, so
 -- FORCE ROW LEVEL SECURITY applies to it and therefore to its views.
 CREATE ROLE dev_brain_owner NOLOGIN NOSUPERUSER NOBYPASSRLS;
+GRANT CREATE ON DATABASE busmora TO dev_brain_owner;
 
 -- ai_runtime: technical state written by ai-agent -----------------------------
 CREATE SCHEMA ai_runtime AUTHORIZATION busmora_ai;
@@ -67,6 +68,11 @@ CREATE TABLE dev_brain.relationships (
     deletion_generation bigint      NOT NULL DEFAULT 0,
     retrieval_eligible  boolean     NOT NULL DEFAULT false
 );
+
+CREATE INDEX dev_brain_relationships_source_item_idx
+    ON dev_brain.relationships (source_item_id);
+CREATE INDEX dev_brain_relationships_target_item_idx
+    ON dev_brain.relationships (target_item_id);
 
 CREATE TABLE dev_brain.procedural_rules (
     rule_id             uuid        PRIMARY KEY,

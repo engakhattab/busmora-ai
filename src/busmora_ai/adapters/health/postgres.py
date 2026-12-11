@@ -23,11 +23,13 @@ class PostgresProbe:
         self,
         dsn: SecretStr,
         *,
+        name: str = "postgres",
         required_relations: tuple[str, ...] = (),
         required_schemas: tuple[str, ...] = (),
         connect_timeout_seconds: int = 2,
     ) -> None:
         self._dsn = dsn
+        self.name = name
         self._relations = required_relations
         self._schemas = required_schemas
         self._connect_timeout = connect_timeout_seconds

@@ -1,4 +1,4 @@
-"""FastAPI applications: the ai-http service and the health servers of the worker roles."""
+"""FastAPI application for the ai-http service."""
 
 from collections.abc import Sequence
 
@@ -30,25 +30,6 @@ def create_http_app(
     app.include_router(
         build_health_router(
             role=AI_HTTP_ROLE, version=__version__, probes=probes, timeout_seconds=timeout_seconds
-        )
-    )
-    return app
-
-
-def create_health_app(
-    *, role: str, probes: Sequence[DependencyProbe], timeout_seconds: float
-) -> FastAPI:
-    """Health endpoints for a Temporal worker role (ai-agent, ai-crawl)."""
-    app = FastAPI(
-        title=f"busmora-ai {role} health",
-        version=__version__,
-        docs_url=None,
-        redoc_url=None,
-        openapi_url=None,
-    )
-    app.include_router(
-        build_health_router(
-            role=role, version=__version__, probes=probes, timeout_seconds=timeout_seconds
         )
     )
     return app
