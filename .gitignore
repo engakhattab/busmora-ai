@@ -17,6 +17,9 @@ htmlcov/
 .env.*
 !.env.example
 
+# Isolated experiments and benchmarks (see busmora-docs Task Lifecycle Protocol §3)
+scratch/
+
 # Editors and OS
 .idea/
 .vscode/
