@@ -4,9 +4,9 @@
     uv run python scripts/export_contracts.py --check   # fail on drift (CI)
 
 Outputs (committed; never edit by hand):
-    contracts/temporal/manifest.json            task queues, activities, call options, errors
-    contracts/temporal/<activity>.input.json    JSON Schema of the activity input
-    contracts/temporal/<activity>.output.json   JSON Schema of the activity output
+    contracts/dbos/manifest.json                DBOS applications, queues and workflows
+    contracts/dbos/<workflow>.input.json        JSON Schema of the workflow input
+    contracts/dbos/<workflow>.output.json       JSON Schema of the workflow output
     contracts/ai-http/openapi.json              OpenAPI of the internal ai-http service
 """
 
@@ -19,7 +19,7 @@ from typing import Any
 from pydantic import TypeAdapter
 
 from busmora_ai.entrypoints.http.app import create_http_app
-from busmora_ai_contracts import ACTIVITIES, NonRetryableErrorType, TaskQueue
+from busmora_ai_contracts import WORKFLOWS
 from busmora_ai_contracts import __version__ as contracts_version
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -40,35 +40,32 @@ def _schema(model: Any, title: str) -> dict[str, Any]:
 def build_artifacts() -> dict[Path, str]:
     """Every generated file, keyed by its path relative to ``contracts/``."""
     files: dict[Path, str] = {}
-    activities: list[dict[str, Any]] = []
+    workflows: list[dict[str, Any]] = []
 
-    for spec in ACTIVITIES:
+    for spec in WORKFLOWS:
         stem = spec.name.value
-        input_file = Path("temporal") / f"{stem}.input.json"
-        output_file = Path("temporal") / f"{stem}.output.json"
+        input_file = Path("dbos") / f"{stem}.input.json"
+        output_file = Path("dbos") / f"{stem}.output.json"
         files[input_file] = _render(_schema(spec.input_type, f"{stem} input"))
         files[output_file] = _render(_schema(spec.output_type, f"{stem} output"))
-        activities.append(
+        workflows.append(
             {
                 "name": stem,
-                "task_queue": spec.task_queue.value,
+                "application_name": spec.application_name.value,
+                "queue_name": spec.queue_name,
                 "status": spec.status,
                 "input_schema": input_file.name,
                 "output_schema": output_file.name,
                 "recommended": {
-                    "start_to_close_timeout_seconds": spec.start_to_close_seconds,
-                    "heartbeat_timeout_seconds": spec.heartbeat_seconds,
-                    "maximum_attempts": spec.max_attempts,
+                    "serialization": "portable-json",
                 },
             }
         )
 
-    files[Path("temporal") / "manifest.json"] = _render(
+    files[Path("dbos") / "manifest.json"] = _render(
         {
             "contracts_version": contracts_version,
-            "task_queues": [queue.value for queue in TaskQueue],
-            "non_retryable_error_types": [error.value for error in NonRetryableErrorType],
-            "activities": activities,
+            "workflows": workflows,
         }
     )
 

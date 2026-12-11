@@ -1,7 +1,7 @@
 from fastapi.testclient import TestClient
 
 from busmora_ai import __version__
-from busmora_ai.entrypoints.http.app import create_health_app, create_http_app
+from busmora_ai.entrypoints.http.app import create_http_app
 from tests.fakes import FakeProbe
 
 
@@ -31,11 +31,7 @@ def test_ready_returns_200_when_dependencies_are_reachable() -> None:
 
 def test_ready_returns_503_when_a_dependency_fails() -> None:
     client = TestClient(
-        create_health_app(
-            role="ai-crawl",
-            probes=[FakeProbe("redis", error=OSError("refused"))],
-            timeout_seconds=1,
-        )
+        create_http_app(probes=[FakeProbe("redis", error=OSError("refused"))], timeout_seconds=1)
     )
 
     response = client.get("/health/ready")
@@ -43,7 +39,7 @@ def test_ready_returns_503_when_a_dependency_fails() -> None:
     assert response.status_code == 503
     body = response.json()
     assert body["status"] == "not_ready"
-    assert body["role"] == "ai-crawl"
+    assert body["role"] == "ai-http"
     assert body["checks"]["redis"] == {
         "ok": False,
         "latency_ms": body["checks"]["redis"]["latency_ms"],

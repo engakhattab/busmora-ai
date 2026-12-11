@@ -1,4 +1,4 @@
-"""busmora-ai: stateless AI compute for Busmora (ai-http, ai-agent, ai-crawl)."""
+"""busmora-ai: Python workers and AI compute for Busmora."""
 
 from importlib.metadata import version
 

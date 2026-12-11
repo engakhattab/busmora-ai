@@ -1,7 +1,7 @@
 [project]
 name = "busmora-ai-contracts"
 version = "0.1.0"
-description = "Canonical Pydantic contracts for the Temporal activities and payloads that busmora-ai serves."
+description = "Canonical JSON workflow contracts for the DBOS apps that busmora-ai serves."
 readme = "README.md"
 requires-python = ">=3.13,<3.14"
 license = { text = "Proprietary" }

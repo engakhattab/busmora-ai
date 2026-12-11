@@ -1,8 +1,11 @@
 import asyncio
+import os
 import sys
 from collections.abc import Callable, Mapping
 
 import pytest
+
+os.environ.setdefault("LITELLM_LOCAL_MODEL_COST_MAP", "true")
 
 if sys.platform == "win32":
     # Defined only on Windows: pytest-asyncio requires a non-empty mapping whenever the
