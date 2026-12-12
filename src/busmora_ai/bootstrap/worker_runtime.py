@@ -6,6 +6,7 @@ from typing import Any
 
 from dbos import DBOS
 
+from busmora_ai import __version__
 from busmora_ai.adapters.health.postgres import PostgresProbe
 from busmora_ai.application.health import DependencyProbe, check_readiness
 from busmora_ai.config.settings import DBOSSettings
@@ -41,13 +42,13 @@ async def run_worker_role(
     DBOS(
         config={
             "name": application_name,
-            "application_version": "0.1.0",
+            "application_version": f"{__version__}-{application_name}",
             "system_database_url": dbos.system_database_url.get_secret_value(),
         }
     )
     try:
         DBOS.launch()
-        DBOS.register_queue(queue_name)
+        await DBOS.register_queue_async(queue_name)
         _log.info(
             "worker_ready",
             application_name=application_name,
