@@ -11,6 +11,16 @@ def test_worker_workflows_have_explicit_apps_and_queues() -> None:
         assert spec.queue_name
 
 
-def test_worker_role_workflows_use_distinct_queues() -> None:
-    available = [spec for spec in WORKFLOWS if spec.status == "available"]
-    assert len({(spec.application_name, spec.queue_name) for spec in available}) == len(available)
+def test_each_worker_application_uses_a_single_queue() -> None:
+    queues: dict[ApplicationName, set[str]] = {}
+    for spec in WORKFLOWS:
+        if spec.status == "available":
+            queues.setdefault(spec.application_name, set()).add(spec.queue_name)
+
+    assert {application: sorted(names) for application, names in queues.items()} == {
+        ApplicationName.API_WORKFLOWS: ["platform"],
+        ApplicationName.AI_AGENT: ["ai-agent"],
+        ApplicationName.AI_CRAWL: ["ai-crawl"],
+        ApplicationName.WORKERS_WORKFLOWS: ["workflows"],
+        ApplicationName.WORKERS_PUBLISH: ["publish"],
+    }

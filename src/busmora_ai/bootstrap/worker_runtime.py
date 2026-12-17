@@ -1,10 +1,11 @@
 """Shared startup checks and runtime for DBOS workflow applications."""
 
 import asyncio
-from collections.abc import Callable, Sequence
+from collections.abc import Callable, Generator, Sequence
+from contextlib import contextmanager
 from typing import Any
 
-from dbos import DBOS
+from dbos import DBOS, DBOSClient
 
 from busmora_ai.adapters.health.postgres import PostgresProbe
 from busmora_ai.application.health import DependencyProbe, check_readiness
@@ -12,6 +13,19 @@ from busmora_ai.config.settings import DBOSSettings
 from busmora_ai.observability.logging import get_logger
 
 _log = get_logger(__name__)
+
+
+@contextmanager
+def dbos_client(dbos: DBOSSettings, *, application_name: str) -> Generator[DBOSClient]:
+    """Yield a DBOS client bound to the shared system database and destroy it on exit."""
+    client = DBOSClient(
+        system_database_url=dbos.system_database_url.get_secret_value(),
+        application_name=application_name,
+    )
+    try:
+        yield client
+    finally:
+        client.destroy()
 
 
 async def run_worker_role(
@@ -41,13 +55,12 @@ async def run_worker_role(
     DBOS(
         config={
             "name": application_name,
-            "application_version": "0.1.0",
             "system_database_url": dbos.system_database_url.get_secret_value(),
         }
     )
     try:
         DBOS.launch()
-        DBOS.register_queue(queue_name)
+        await DBOS.register_queue_async(queue_name)
         _log.info(
             "worker_ready",
             application_name=application_name,

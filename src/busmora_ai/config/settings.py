@@ -42,7 +42,17 @@ class ObjectStorageSettings(BaseModel):
 
 class DBOSSettings(BaseModel):
     system_database_url: SecretStr
-    """Shared DBOS system database; isolate credentials/schema from application data."""
+    """Shared API database; DBOS uses the dbos schema with separate role credentials."""
+
+
+class ServiceJwtSettings(BaseModel):
+    """Public half of the internal service-JWT key pair (private keys never ship here)."""
+
+    public_key: SecretStr
+    algorithm: Literal["EdDSA", "RS256"] = "EdDSA"
+    audience: str = "busmora-ai"
+    max_lifetime_seconds: int = Field(default=60, gt=0, le=60)
+    leeway_seconds: int = Field(default=2, ge=0, le=30)
 
 
 class RoleSettings(BaseSettings):
@@ -65,6 +75,7 @@ class HttpRoleSettings(RoleSettings):
     server: ServerSettings = ServerSettings(port=8100)
     postgres: PostgresSettings
     qdrant: QdrantSettings
+    service_jwt: ServiceJwtSettings
 
 
 class AgentRoleSettings(RoleSettings):

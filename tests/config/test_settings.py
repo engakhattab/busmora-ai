@@ -21,6 +21,16 @@ AGENT_ENV = {
     "BUSMORA_AI_OBJECT_STORAGE__SECRET_ACCESS_KEY": "s3cret",
 }
 
+SERVICE_JWT_PUBLIC_KEY = """-----BEGIN PUBLIC KEY-----
+MCowBQYDK2VwAyEAVQRBeObWbL91NCIXgzTxMfMIelgwb67laI9vJsv531A=
+-----END PUBLIC KEY-----"""
+
+HTTP_ENV = {
+    "BUSMORA_AI_POSTGRES__DSN": "postgresql://u:hunter2@localhost/db",
+    "BUSMORA_AI_QDRANT__URL": "http://localhost:6333",
+    "BUSMORA_AI_SERVICE_JWT__PUBLIC_KEY": SERVICE_JWT_PUBLIC_KEY,
+}
+
 
 @pytest.fixture(autouse=True)
 def _isolate_from_local_env(
@@ -60,6 +70,21 @@ def test_secrets_never_appear_in_repr(monkeypatch: pytest.MonkeyPatch) -> None:
 def test_missing_required_store_fails_fast() -> None:
     with pytest.raises(ValidationError):
         HttpRoleSettings()  # pyright: ignore[reportCallIssue]
+
+
+def test_http_settings_load_the_service_jwt_public_key(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    for key, value in HTTP_ENV.items():
+        monkeypatch.setenv(key, value)
+
+    settings = HttpRoleSettings()  # pyright: ignore[reportCallIssue]
+
+    assert settings.service_jwt.algorithm == "EdDSA"
+    assert settings.service_jwt.audience == "busmora-ai"
+    assert settings.service_jwt.max_lifetime_seconds == 60
+    assert settings.service_jwt.public_key.get_secret_value() == SERVICE_JWT_PUBLIC_KEY
+    assert "BEGIN PUBLIC KEY" not in repr(settings)
 
 
 def test_crawl_role_cannot_be_given_database_settings() -> None:

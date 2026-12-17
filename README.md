@@ -96,7 +96,12 @@ allowed store and DBOS system-database probes before polling their queue. Their 
 is the process state, and startup check results appear in process logs. Only `ai-http`
 and `api-http` expose HTTP health routes. Start both API roles using the API README.
 
-Local services: DBOS workflow state is stored in the existing PostgreSQL service;
+Local services: DBOS workflow state is stored in the API database in the `dbos` schema.
+For standalone AI integration tests, set `BUSMORA_AI_DBOS__SYSTEM_DATABASE_URL`
+to `postgresql://busmora:busmora_dev@127.0.0.1:5436/busmora`. When running with
+the API, point it at the API database instead.
+
+Local service dashboards include
 RustFS console at http://127.0.0.1:9001, Qdrant dashboard at
 http://127.0.0.1:6333/dashboard.
 
@@ -173,7 +178,7 @@ busmora-ai owns and publishes its contracts
 ([ADR 0002](docs/adr/0002-contracts-owned-and-published-by-busmora-ai.md)):
 
 - `contracts/dbos/manifest.json`: DBOS applications, queues and workflow names.
-- `contracts/dbos/<workflow>.{input,output}.json`: portable JSON Schema for each payload.
+- `contracts/dbos/<workflow>/input.json` and `output.json`: portable JSON Schema for each payload.
 - `contracts/ai-http/openapi.json`: the internal HTTP API.
 
 To release a version: bump `version` in `packages/busmora-ai-contracts/pyproject.toml`,

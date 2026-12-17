@@ -20,7 +20,7 @@ class FakeDBOS:
         FakeDBOS.launched = True
 
     @staticmethod
-    def register_queue(queue_name: str) -> None:
+    async def register_queue_async(queue_name: str) -> None:
         FakeDBOS.queue_name = queue_name
 
     @staticmethod
@@ -63,6 +63,7 @@ async def test_worker_checks_dependencies_before_launching_dbos(
     assert store.calls == 1
     assert FakeDBOS.created is not None
     assert FakeDBOS.created["name"] == "ai-agent"
+    assert "application_version" not in FakeDBOS.created
     assert FakeDBOS.queue_name == "ai-agent"
     assert FakeDBOS.launched
     assert FakeDBOS.destroyed
@@ -88,3 +89,18 @@ async def test_worker_does_not_launch_dbos_when_startup_probe_fails(
         )
 
     assert not FakeDBOS.launched
+
+
+def test_production_environment_excludes_stub_workflows() -> None:
+    from busmora_ai import main_agent, main_workflows
+    from tests.fakes import RecordingStubEventSink
+
+    assert [
+        wf.__name__ for wf in main_agent.agent_workflows(environment="production", sink=None)
+    ] == ["ai_ping"]
+    assert len(main_agent.agent_workflows(environment="local", sink=RecordingStubEventSink())) == 2
+
+    assert [
+        wf.__name__ for wf in main_workflows.role_workflows(environment="production", client=None)
+    ] == ["workers_bootstrap_ping"]
+    assert len(main_workflows.role_workflows(environment="local", client=object())) == 2
