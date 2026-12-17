@@ -7,6 +7,14 @@ from typing import Any, Literal
 from busmora_ai_contracts.agent_step import RunAgentStepInput, RunAgentStepOutput
 from busmora_ai_contracts.crawl import CrawlSourcesInput, CrawlSourcesOutput
 from busmora_ai_contracts.ping import PingInput, PingOutput
+from busmora_ai_contracts.stub import (
+    StubRecordInput,
+    StubRecordOutput,
+    StubRunInput,
+    StubRunOutput,
+    StubStepInput,
+    StubStepOutput,
+)
 
 
 class ApplicationName(StrEnum):
@@ -19,11 +27,14 @@ class ApplicationName(StrEnum):
 
 class WorkflowName(StrEnum):
     PLATFORM_BOOTSTRAP_PING = "platform.bootstrap_ping"
+    PLATFORM_STUB_RECORD = "platform.stub_record"
     AI_PING = "ai.ping"
     AI_RUN_AGENT_STEP = "ai.run_agent_step"
+    AI_STUB_STEP = "ai.stub_step"
     CRAWL_PING = "crawl.ping"
     CRAWL_CRAWL_SOURCES = "crawl.crawl_sources"
     WORKERS_BOOTSTRAP_PING = "workers.bootstrap_ping"
+    WORKERS_STUB_RUN = "workers.stub_run"
     PUBLISH_BOOTSTRAP_PING = "publish.bootstrap_ping"
 
 
@@ -95,6 +106,30 @@ WORKFLOWS: tuple[WorkflowSpec, ...] = (
         "publish",
         None,
         str,
+        "available",
+    ),
+    WorkflowSpec(
+        WorkflowName.PLATFORM_STUB_RECORD,
+        ApplicationName.API_WORKFLOWS,
+        "platform",
+        StubRecordInput,
+        StubRecordOutput,
+        "available",
+    ),
+    WorkflowSpec(
+        WorkflowName.AI_STUB_STEP,
+        ApplicationName.AI_AGENT,
+        "ai-agent",
+        StubStepInput,
+        StubStepOutput,
+        "available",
+    ),
+    WorkflowSpec(
+        WorkflowName.WORKERS_STUB_RUN,
+        ApplicationName.WORKERS_WORKFLOWS,
+        "workflows",
+        StubRunInput,
+        StubRunOutput,
         "available",
     ),
 )

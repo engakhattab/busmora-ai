@@ -2,6 +2,7 @@
 
 import uvicorn
 
+from busmora_ai.adapters.auth.service_jwt import PyJWTServiceJwtVerifier
 from busmora_ai.adapters.health.postgres import BRAIN_READ_VIEWS, PostgresProbe
 from busmora_ai.adapters.health.qdrant import QdrantProbe
 from busmora_ai.bootstrap.event_loop import run
@@ -20,7 +21,9 @@ def main() -> None:
             QdrantProbe(settings.qdrant.url, api_key=settings.qdrant.api_key),
         ],
         timeout_seconds=settings.health_check_timeout_seconds,
+        service_jwt=PyJWTServiceJwtVerifier(settings.service_jwt),
         expose_docs=settings.environment == "local",
+        include_stub_routes=settings.environment != "production",
     )
     server = uvicorn.Server(
         uvicorn.Config(

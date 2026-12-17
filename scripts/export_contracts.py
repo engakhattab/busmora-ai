@@ -5,8 +5,8 @@
 
 Outputs (committed; never edit by hand):
     contracts/dbos/manifest.json                DBOS applications, queues and workflows
-    contracts/dbos/<workflow>.input.json        JSON Schema of the workflow input
-    contracts/dbos/<workflow>.output.json       JSON Schema of the workflow output
+    contracts/dbos/<workflow>/input.json        JSON Schema of the workflow input
+    contracts/dbos/<workflow>/output.json       JSON Schema of the workflow output
     contracts/ai-http/openapi.json              OpenAPI of the internal ai-http service
 """
 
@@ -18,12 +18,21 @@ from typing import Any
 
 from pydantic import TypeAdapter
 
+from busmora_ai.application.ports.auth import ServiceTokenClaims
 from busmora_ai.entrypoints.http.app import create_http_app
 from busmora_ai_contracts import WORKFLOWS
 from busmora_ai_contracts import __version__ as contracts_version
+from busmora_ai_contracts.stub import StubRunSnapshot, StubStreamEvent
 
 ROOT = Path(__file__).resolve().parent.parent
 CONTRACTS_DIR = ROOT / "contracts"
+
+
+class _ContractExportServiceJwt:
+    """Schema export builds the app but never verifies a token."""
+
+    def verify(self, token: str) -> ServiceTokenClaims:
+        raise AssertionError("contract export does not verify service tokens")
 
 
 def _render(document: Any) -> str:
@@ -34,6 +43,25 @@ def _schema(model: Any, title: str) -> dict[str, Any]:
     schema = TypeAdapter(model).json_schema(mode="serialization")
     schema.setdefault("title", title)
     schema["$schema"] = "https://json-schema.org/draft/2020-12/schema"
+    # Pydantic's model validators are not otherwise represented in JSON Schema.
+    for subschema in (schema, *schema.get("$defs", {}).values()):
+        if "error" in subschema.get("properties", {}) and "status" in subschema.get(
+            "properties", {}
+        ):
+            subschema.setdefault("allOf", []).append(
+                {
+                    "if": {"properties": {"status": {"const": "failed"}}, "required": ["status"]},
+                    "then": {"required": ["error"], "properties": {"error": {"type": "object"}}},
+                }
+            )
+    if model is StubStreamEvent:
+        for event, field in [("reset", "snapshot"), ("error", "error")]:
+            schema.setdefault("allOf", []).append(
+                {
+                    "if": {"properties": {"event": {"const": event}}, "required": ["event"]},
+                    "then": {"required": [field], "properties": {field: {"type": "object"}}},
+                }
+            )
     return schema
 
 
@@ -44,8 +72,8 @@ def build_artifacts() -> dict[Path, str]:
 
     for spec in WORKFLOWS:
         stem = spec.name.value
-        input_file = Path("dbos") / f"{stem}.input.json"
-        output_file = Path("dbos") / f"{stem}.output.json"
+        input_file = Path("dbos") / stem / "input.json"
+        output_file = Path("dbos") / stem / "output.json"
         files[input_file] = _render(_schema(spec.input_type, f"{stem} input"))
         files[output_file] = _render(_schema(spec.output_type, f"{stem} output"))
         workflows.append(
@@ -54,8 +82,8 @@ def build_artifacts() -> dict[Path, str]:
                 "application_name": spec.application_name.value,
                 "queue_name": spec.queue_name,
                 "status": spec.status,
-                "input_schema": input_file.name,
-                "output_schema": output_file.name,
+                "input_schema": input_file.relative_to("dbos").as_posix(),
+                "output_schema": output_file.relative_to("dbos").as_posix(),
                 "recommended": {
                     "serialization": "portable-json",
                 },
@@ -69,8 +97,15 @@ def build_artifacts() -> dict[Path, str]:
         }
     )
 
-    app = create_http_app(probes=(), timeout_seconds=1.0)
+    app = create_http_app(
+        probes=(),
+        timeout_seconds=1.0,
+        service_jwt=_ContractExportServiceJwt(),
+        include_stub_routes=True,
+    )
     files[Path("ai-http") / "openapi.json"] = _render(app.openapi())
+    for model in (StubStreamEvent, StubRunSnapshot):
+        files[Path("events") / f"{model.__name__}.json"] = _render(_schema(model, model.__name__))
     return files
 
 

@@ -58,6 +58,15 @@ jobs:
           else
             echo "No base OpenAPI contract exists yet; compatibility check starts on the next change."
           fi
+      - name: DBOS and event schema compatibility
+        env:
+          BASE_REF: ${{ github.event.pull_request.base.sha || github.event.before }}
+        run: |
+          if git cat-file -e "$BASE_REF:contracts/dbos/manifest.json" 2>/dev/null; then
+            uv run python scripts/check_contracts_compat.py --base-ref "$BASE_REF"
+          else
+            echo "No base DBOS contract exists yet; compatibility check starts on the next change."
+          fi
 
   integration:
     name: Integration (local stack)
@@ -77,10 +86,14 @@ jobs:
       - name: Install
         run: uv sync --locked
       - name: Integration tests
+        env:
+          BUSMORA_AI_DBOS__SYSTEM_DATABASE_URL: postgresql://busmora:busmora_dev@127.0.0.1:5436/busmora
         run: |
           cp .env.example .env
           uv run pytest -m integration
       - name: Start ai-http for load check
+        env:
+          BUSMORA_AI_DBOS__SYSTEM_DATABASE_URL: postgresql://busmora:busmora_dev@127.0.0.1:5436/busmora
         run: |
           cp .env.example .env
           uv run busmora-ai-http > /tmp/busmora-ai-http.log 2>&1 &

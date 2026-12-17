@@ -22,6 +22,7 @@ SDK_OWNERS: dict[str, tuple[str, ...]] = {
     "redis": ("adapters/",),
     "boto3": ("adapters/",),
     "botocore": ("adapters/",),
+    "jwt": ("adapters/",),
     "fastapi": ("entrypoints/http/",),
     "uvicorn": ("bootstrap/", "main_"),
     "dbos": ("entrypoints/workflows/", "bootstrap/"),
